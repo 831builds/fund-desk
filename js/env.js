@@ -1,1 +1,1 @@
-const PUB = true, VER = '202612290926';
+const PUB = true, VER = '202612290927';

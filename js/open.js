@@ -6,7 +6,7 @@ Object.assign(WORDS, {
 });
 const TVX = { 'BTC-USD': 'BITSTAMP:BTCUSD', 'ETH-USD': 'BITSTAMP:ETHUSD', 'SOL-USD': 'COINBASE:SOLUSD', SPY: 'AMEX:SPY' };
 const tvs = s => TVX[s] || s.replace('-', '.'), days = d => { const n = D.diff(d, D.today()); return n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`; };
-const STUDY = { ma: ['Averages', 'sma', 'STD;SMA'], boll: ['Bollinger', 'boll', 'STD;Bollinger_Bands'], rsi: ['RSI', 'rsi', 'STD;RSI'], macd: ['MACD', 'macd', 'STD;MACD'] };
+const STUDY = { ma: ['Averages', 'sma', ...[50, 200].map(n => ({ id: 'MASimple@tv-basicstudies', inputs: { length: n } }))], boll: ['Bollinger', 'boll', 'STD;Bollinger_Bands'], rsi: ['RSI', 'rsi', 'STD;RSI'], macd: ['MACD', 'macd', 'STD;MACD'] };
 // every counted Congress trade in one stock, newest first
 const congress = (j, t) => { const k = j.t.indexOf(t), L = []; if (k >= 0) for (let i = j.a.length - 1; i >= 0; i--) if (j.ti[i] === k) L.push({ d: D.add(j.ep, j.a[i]), p: D.add(j.ep, j.a[i] + j.lag[i]), f: j.f[j.fi[i]], m: j.m[i], o: j.o[i] }); return L; };
 const Chart = {
@@ -24,10 +24,10 @@ const Chart = {
   dark: () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; },
   tv() {
     const el = $('#tv'); if (!el) return; el.innerHTML = ''; const w = document.createElement('div'); w.className = 'tradingview-widget-container'; w.style.cssText = 'height:100%;width:100%'; w.innerHTML = '<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>'; const s = document.createElement('script'); s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'; s.async = true;
-    s.text = JSON.stringify({ autosize: true, symbol: tvs(this.sym), interval: 'D', range: '6M', timezone: 'exchange', theme: this.dark() ? 'dark' : 'light', style: '1', locale: 'en', hide_side_toolbar: innerWidth < 1000, allow_symbol_change: false, save_image: false, calendar: false, hide_volume: false, studies: [...this.on].map(k => STUDY[k][2]), support_host: 'https://www.tradingview.com' });
+    s.text = JSON.stringify({ autosize: true, symbol: tvs(this.sym), interval: 'D', timezone: 'exchange', theme: this.dark() ? 'dark' : 'light', style: '1', locale: 'en', hide_side_toolbar: innerWidth < 1000, allow_symbol_change: false, save_image: false, calendar: false, hide_volume: false, studies: [...this.on].flatMap(k => STUDY[k].slice(2)), support_host: 'https://www.tradingview.com' });
     s.onerror = () => { el.innerHTML = '<p class="boot" style="padding:60px 20px">The chart comes from TradingView and didn\'t load. An ad blocker can stop it.</p>'; }; w.append(s); el.append(w);
   },
-  read() { $('#read').innerHTML = this.on.size ? `<h2>What those lines mean</h2>${[...this.on].map(k => { const w = WORDS[STUDY[k][1]]; return `<div class="zone"><b>${w[0]}</b><p>${w[1]}</p><p class="sm">${w[2]}</p></div>`; }).join('')}` : ''; },
+  read() { $('#read').innerHTML = this.on.size ? `<h2>What those lines mean</h2>${[...this.on].map(k => { const w = WORDS[STUDY[k][1]]; return `<div class="zone"><b>${w[0]}</b><p>${w[1]}${k === 'ma' ? ' Here the smoother line is 200 days and the other is 50.' : ''}</p><p class="sm">${w[2]}</p></div>`; }).join('')}` : ''; },
   async more(sym) {
     const [j, p, F, fl] = await Promise.all(['bubbles.json', 'people.json', 'funds.json', 'filings.json'].map(f => load(f).catch(() => null))); if (this.sym !== sym || !j) return;
     const L = congress(j, sym), y = L.filter(t => D.diff(t.d, M.asof.congress) <= 365), sum = s => y.reduce((a, t) => a + (Math.sign(t.m) === s ? Math.abs(t.m) : 0), 0) * 1e3, who = s => new Set(y.filter(t => Math.sign(t.m) === s).map(t => t.f[3])).size, I = p.ins.filter(r => r[2] === sym), H = F.flatMap((f, i) => f.h.filter(h => h[0].replace('.', '-') === sym).map(h => [f, h, i])).sort((a, b) => b[1][3] - a[1][3]), R = (fl.f[sym] || []).slice(0, 10), coin = SY[sym].kind === 'crypto';
